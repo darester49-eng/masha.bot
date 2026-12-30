@@ -1,0 +1,17 @@
+from telegram import Update
+from telegram.ext import Application, CommandHandler, ContextTypes
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "Привет Маша, это для тебя)\n"
+        "Я очень тебя люблю, и щас просто, пройди это все, "
+        "надеюсь ты поймёшь, что люблю я тебя сильно, и помню всё.."
+    )
+
+def main():
+    app = Application.builder().token("9173485741:AAF1yrqeMSLWnnHSCURN1y16pdYlHeZdrKg").build()
+    app.add_handler(CommandHandler("start", start))
+    app.run_polling()
+
+if __name__ == "__main__":
+    main()

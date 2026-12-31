@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Для Маши</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: #000;
+    color: #fff;
+    font-family: 'Comfortaa', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  #app {
+    position: relative;
+    height: 100%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 24px;
+    text-align: center;
+    transition: opacity .6s ease;
+  }
+  .bg-bunny {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0.28;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .screen {
+    position: relative;
+    z-index: 2;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    width: 100%;
+    max-width: 520px;
+    animation: fadeIn .6s ease;
+  }
+  .screen.active { display: flex; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .text-block {
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1.7;
+    min-height: 120px;
+    text-shadow: 0 0 14px rgba(255,105,180,.35);
+  }
+  .btn {
+    border: none;
+    cursor: pointer;
+    background: #fff;
+    color: #000;
+    font-family: 'Comfortaa', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    padding: 24px 90px;
+    border-radius: 34px;
+    box-shadow: 0 10px 0 #ff8fc7, 0 16px 36px rgba(255,105,180,.55);
+    transition: transform .18s ease, box-shadow .18s ease;
+    letter-spacing: 1px;
+  }
+  .btn:active {
+    transform: translateY(7px);
+    box-shadow: 0 3px 0 #ff8fc7, 0 8px 22px rgba(255,105,180,.45);
+  }
+
+  .question {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.6;
+    text-shadow: 0 0 14px rgba(255,105,180,.35);
+  }
+  .answers {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+  }
+  .answer-btn {
+    border: 2px solid #ff8fc7;
+    background: #111;
+    color: #fff;
+    font-family: 'Comfortaa', sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    padding: 14px 20px;
+    border-radius: 18px;
+    cursor: pointer;
+    transition: background .25s ease, transform .15s ease, border-color .25s ease, opacity .25s ease;
+  }
+  .answer-btn:active { transform: scale(.98); }
+  .answer-btn.correct { background: #ff8fc7; color: #000; border-color: #fff; }
+  .answer-btn.wrong { border-color: #ff4444; opacity: .45; }
+  .answer-btn.hint { border-color: #ffd166; opacity: .85; }
+
+  .feedback-overlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    background: rgba(0,0,0,.65);
+    font-size: 34px;
+    font-weight: 900;
+    color: #ff8fc7;
+    text-shadow: 0 0 24px rgba(255,105,180,.9);
+    letter-spacing: 2px;
+    animation: pop .45s ease;
+    padding: 20px;
+    text-align: center;
+  }
+  .feedback-overlay.show { display: flex; }
+  .feedback-overlay.wrong {
+    color: #ff4444;
+    text-shadow: 0 0 24px rgba(255,68,68,.9);
+  }
+  .feedback-overlay.hint {
+    color: #ffd166;
+    text-shadow: 0 0 24px rgba(255,209,102,.9);
+    font-size: 26px;
+  }
+  @keyframes pop {
+    from { transform: scale(.8); opacity: 0; }
+    to   { transform: scale(1);  opacity: 1; }
+  }
+.book-scene {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 20;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .book-scene.active { display: flex; }
+  .room {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 60%, #1a0f14 0%, #000 70%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .book {
+    width: 140px;
+    height: 190px;
+    background: linear-gradient(145deg, #6b4423, #3e2412);
+    border-radius: 6px 12px 12px 6px;
+    box-shadow: 0 0 0 2px #2a160a, 0 18px 40px rgba(0,0,0,.8), inset 6px 0 12px rgba(0,0,0,.5);
+    position: relative;
+    transform: perspective(800px) rotateY(-18deg);
+    animation: approach 3.5s ease forwards;
+  }
+  .book::before {
+    content: "";
+    position: absolute;
+    left: 10px; top: 10px; bottom: 10px;
+    width: 4px;
+    background: rgba(255,220,180,.25);
+    border-radius: 2px;
+  }
+  .book::after {
+    content: "✦";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffd9a0;
+    font-size: 30px;
+    text-shadow: 0 0 12px rgba(255,200,120,.8);
+  }
+  @keyframes approach {
+    0%   { transform: perspective(800px) rotateY(-18deg) scale(.35); opacity: 0; }
+    60%  { opacity: 1; }
+    100% { transform: perspective(800px) rotateY(-18deg) scale(1); opacity: 1; }
+  }
+  .book.open {
+    animation: openBook 1.7s ease forwards;
+  }
+  @keyframes openBook {
+    0%   { transform: perspective(800px) rotateY(-18deg) scale(1); opacity: 1; }
+    100% { transform: perspective(800px) rotateY(20deg) scale(1.6); opacity: 1; }
+  }
+  .flash {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .flash.show {
+    animation: flashAnim 1.8s ease forwards;
+  }
+  @keyframes flashAnim {
+    0%   { opacity: 0; }
+    40%  { opacity: 1; }
+    100% { opacity: 1; }
+  }
+
+  .book-reader {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 30;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .book-reader.show { display: flex; }
+
+  .book-page-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    height: 70vh;
+    perspective: 1600px;
+  }
+  .book-page {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #fdf6d8 0%, #f3e6b8 100%);
+    color: #2a1f0a;
+    border-radius: 10px;
+    box-shadow: 0 0 0 3px #b89b5a, 0 20px 50px rgba(0,0,0,.9), inset 0 0 40px rgba(180,150,80,.25);
+    padding: 34px 26px 70px;
+    font-family: 'Caveat', cursive;
+    font-size: 22px;
+    line-height: 1.45;
+    text-align: center;
+    overflow-y: auto;
+    backface-visibility: hidden;
+    transform-origin: left center;
+    white-space: pre-line;
+  }
+  .book-page.turn-out {
+    animation: turnOut .9s ease forwards;
+  }
+  .book-page.turn-in {
+    animation: turnIn .9s ease forwards;
+  }
+  .book-page.turn-out-back {
+    animation: turnOutBack .9s ease forwards;
+    transform-origin: right center;
+  }
+  .book-page.turn-in-back {
+    animation: turnInBack .9s ease forwards;
+    transform-origin: right center;
+  }
+  @keyframes turnOut {
+    0%   { transform: rotateY(0deg); opacity: 1; }
+    100% { transform: rotateY(-90deg); opacity: 0; }
+  }
+  @keyframes turnIn {
+    0%   { transform: rotateY(90deg); opacity: 0; }
+    100% { transform: rotateY(0deg); opacity: 1; }
+  }
+  @keyframes turnOutBack {
+    0%   { transform: rotateY(0deg); opacity: 1; }
+    100% { transform: rotateY(90deg); opacity: 0; }
+  }
+  @keyframes turnInBack {
+    0%   { transform: rotateY(-90deg); opacity: 0; }
+    100% { transform: rotateY(0deg); opacity: 1; }
+  }
+
+  .page-counter {
+    position: fixed;
+    bottom: 26px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #f3e6b8;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    z-index: 35;
+  }
+.nav-arrow {
+    position: fixed;
+    bottom: 26px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #fdf6d8;
+    border: 3px solid #b89b5a;
+    color: #000;
+    font-size: 30px;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 35;
+    box-shadow: 0 8px 20px rgba(0,0,0,.7);
+    transition: transform .18s ease, opacity .25s ease;
+    font-family: Arial, sans-serif;
+  }
+  .nav-arrow:active { transform: scale(.92); }
+  .nav-arrow:disabled { opacity: 0; pointer-events: none; }
+  .nav-arrow.left { left: 26px; }
+  .nav-arrow.right { right: 26px; }
+</style>
+</head>
+<body>
+
+<img src="bunny.png" class="bg-bunny" alt="">
+
+<div id="app">
+
+  <div class="screen active" id="screen1">
+    <button class="btn" id="btnStart">жми</button>
+  </div>
+
+  <div class="screen" id="screen2">
+    <div class="text-block" id="letter"></div>
+    <button class="btn" id="btnToTest" style="display:none;">пройти к тесту</button>
+  </div>
+
+  <div class="screen" id="screen3">
+    <div class="question" id="questionText"></div>
+    <div class="answers" id="answers"></div>
+  </div>
+
+  <div class="screen" id="screen4">
+    <div class="text-block" id="afterTestText"></div>
+    <button class="btn" id="btnContinue" style="display:none;">продолжить</button>
+  </div>
+
+</div>
+
+<div class="feedback-overlay" id="feedbackOverlay">ПРАВИЛЬНО)</div>
+
+<div class="book-scene" id="bookScene">
+  <div class="room">
+    <div class="book" id="book"></div>
+  </div>
+  <div class="flash" id="flash"></div>
+</div>
+
+<div class="book-reader" id="bookReader">
+  <div class="book-page-wrap">
+    <div class="book-page" id="bookPage"></div>
+  </div>
+  <div class="page-counter" id="pageCounter"></div>
+  <button class="nav-arrow left" id="prevArrow">←</button>
+  <button class="nav-arrow right" id="nextArrow">→</button>
+</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+const screens = {
+  1: document.getElementById('screen1'),
+  2: document.getElementById('screen2'),
+  3: document.getElementById('screen3'),
+  4: document.getElementById('screen4'),
+};
+function show(n) {
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens[n].classList.add('active');
+}
+
+const letterText = "Привет Машенька, ты стала для меня самым человеком за 2026 год, пройди всё что будет дальше, люблю тебя)🖤";
+const letterEl = document.getElementById('letter');
+const btnToTest = document.getElementById('btnToTest');
+
+function typeText(el, text, speed, onDone) {
+  el.textContent = "";
+  let i = 0;
+  const timer = setInterval(() => {
+    el.textContent += text[i];
+    i++;
+    if (i >= text.length) {
+      clearInterval(timer);
+      if (onDone) onDone();
+    }
+  }, speed);
+}
+
+document.getElementById('btnStart').onclick = () => {
+  show(2);
+  typeText(letterEl, letterText, 42, () => {
+    btnToTest.style.display = 'inline-block';
+  });
+};
+
+const questions = [
+  {
+    q: "Ревновал ли я тебя когда-то?",
+    answers: ["ко всем", "да", "нет"],
+    correct: [0]
+  },
+  {
+    q: "Какие фильмы я люблю?",
+    answers: ["ужастики", "комедии", "не очень люблю фильмы"],
+    correct: [2]
+  },
+  {
+    q: "Грущу ли я когда у тебя плохое настроение?",
+    answers: ["да", "нет", "КАНЕШНА^^"],
+    correct: [0, 2]
+  },
+  {
+    q: "Хотел ли я стать для тебя лучшим человеком?",
+    answers: ["конечно же нет", "естественно", "неа"],
+    correct: [1]
+  },
+  {
+    q: "Правда ли то что я обижаюсь на тебя но этого никогда не скажу?)",
+    answers: ["бывало..", "неправда", "незнаю"],
+    correct: [0]
+  },
+  {
+    q: "Считаю ли я тебя плохим человеком?",
+    answers: ["да", "нет", "та никогда в жизни"],
+    correct: [2],
+    hint: [1]
+  },
+  {
+    q: "Сколько раз я тебе писал первым, когда ты молчала?",
+answers: ["никогда (ты шо офигела?)", "много раз (попробуй ещё раз^^)", "всегда"],
+    correct: [2],
+    hint: [0, 1]
+  },
+  {
+    q: "Что я люблю в тебе больше всего?",
+    answers: ["твой смех", "твою внешку", "абсолютно всё в тебе"],
+    correct: [2]
+  },
+  {
+    q: "Переживаю ли я за тебя когда ты не отвечаешь долго?",
+    answers: ["да", "нет..", "очень"],
+    correct: [0, 2]
+  },
+  {
+    q: "Значит ли для меня что-то лишь одна твоя улыбка?",
+    answers: ["всё^^", "нечего", "ваще пофиг"],
+    correct: [0]
+  },
+  {
+    q: "Правда ли что я был влюблен в тебя как во вторую половинку, но смог себя переубедить что ты моя подружаня?",
+    answers: ["нет", "возможно", "да.."],
+    correct: [2]
+  }
+];
+
+let currentQ = 0;
+const questionText = document.getElementById('questionText');
+const answersEl = document.getElementById('answers');
+const feedbackOverlay = document.getElementById('feedbackOverlay');
+
+function renderQuestion() {
+  if (currentQ >= questions.length) {
+    startAfterTest();
+    return;
+  }
+  const q = questions[currentQ];
+  questionText.textContent = q.q;
+  answersEl.innerHTML = "";
+  q.answers.forEach((ans, idx) => {
+    const b = document.createElement('button');
+    b.className = 'answer-btn';
+    b.textContent = ans;
+    b.onclick = () => {
+      const isCorrect = q.correct.includes(idx);
+      const isHint = q.hint && q.hint.includes(idx);
+
+      if (isCorrect) {
+        b.classList.add('correct');
+        feedbackOverlay.textContent = 'ПРАВИЛЬНО)';
+        feedbackOverlay.classList.remove('wrong', 'hint');
+        feedbackOverlay.classList.add('show');
+        setTimeout(() => {
+          feedbackOverlay.classList.remove('show');
+          currentQ++;
+          renderQuestion();
+        }, 5500);
+      } else if (isHint) {
+        b.classList.add('hint');
+        feedbackOverlay.textContent = 'попробуй ещё^^';
+        feedbackOverlay.classList.add('hint', 'show');
+        setTimeout(() => {
+          feedbackOverlay.classList.remove('show', 'hint');
+          b.classList.remove('hint');
+        }, 2000);
+      } else {
+        b.classList.add('wrong');
+        b.disabled = true;
+        feedbackOverlay.textContent = 'неправильно(';
+        feedbackOverlay.classList.add('wrong', 'show');
+        setTimeout(() => {
+          feedbackOverlay.classList.remove('show', 'wrong');
+        }, 2000);
+      }
+    };
+    answersEl.appendChild(b);
+  });
+}
+
+btnToTest.onclick = () => {
+  show(3);
+  currentQ = 0;
+  renderQuestion();
+};
+
+const afterTestText = document.getElementById('afterTestText');
+const btnContinue = document.getElementById('btnContinue');
+
+function startAfterTest() {
+  show(4);
+  btnContinue.style.display = 'none';
+  typeText(afterTestText, "а это потом расскажу)))", 42, () => {
+    btnContinue.style.display = 'inline-block';
+  });
+}
+
+const bookScene = document.getElementById('bookScene');
+const book = document.getElementById('book');
+const flash = document.getElementById('flash');
+const bookReader = document.getElementById('bookReader');
+const bookPage = document.getElementById('bookPage');
+const pageCounter = document.getElementById('pageCounter');
+const prevArrow = document.getElementById('prevArrow');
+const nextArrow = document.getElementById('nextArrow');
+
+const bookPages = [
+`Привет солнце моё)🖤
+Знаешь я многое тебе хотел рассказать и расскажу прям щас, ты стала для меня самым лучшим человеком за этот не очень то и хороший год.. я много раз делал ошибки, много кого потерял, но самое главное что у меня осталось это ты, ты лучшая из всех, и говори своё это "нет" сколько хочешь, но всё равно ты была и будешь самым лучшим для меня человеком..)`,
+
+`А ведь всё началось как-то глупо.. ха-ха
+Ты просто стала спрашивать про Ваню и про фанфы которые я читал, это было блин для меня лучшим моментом, ведь в том самом Кристалле когда вы гуляли, я тебя уже запреметил, прям очень сильно запреметил))
+И идти с тобой так говорить просто о фигнёй, было лучшим`,
+Потом я уже после того как мы обменялись юзами, стал встречать вроде бы Колю, но нет.. я встречал именно тебя, именно ты мне нужна была, а не Коля, не Максим и никто другой, я любил все моменты когда мы шли вдвоем, как мы после школы потом у меня во дворе ходили и говорили о всякой фигне, но фраза "что ты меня как маленького ребенка тащишь(((" после того как я тебя за шкирку тоскал подальше от проезжей части, запомнил навсегда, это правда было очень мило, очень очень очень мило),
+
+`И что я именно не любил? Что именно мне портило настроение?
+Это когда ты шла после школы без настроения, просто убитая, мне такое не нравилось, было грустно просто уходить, один..
+Но все равно был рад, что увидел тебя, ты для меня правда правда как солнце, самое яркое^^
+
+И вот мы уже не просто переписываемся иногда, а каждый день абсолютно, как ты меня просишь принести тусю, как просто общаемся обо всем, и мой самый любимый момент)`,
+
+`Самый любимый стал тот, когда я тебя обнимал а если ты не обнимала в ответ то делал вид будто душу, что не выглядеть тупым..
+А когда ты все таки меня обнимала, Я БЫЛ СУКА НА СЕДЬМОМ НЕБЕ ОТ СЧАСТЬЯ:3
+Я правда был рад ооооочень сильно, ты даже представить не можешь на сколько я был рад, это просто даже словами не описать, я зависим от тебя..
+И как же я тупо выпрашивал у тебя обняться хпхахаахах, но все равно хотел этого, очень хотел)`,
+
+`И ещё самое тупое это было когда обнимал а у меня ну... Мачта вверх, и приходилось чуть чуть назад чтоб блин стыдно нам двоим не было((
+Блииин эта была крута очень, я запоминал каждую твою улыбку, действие, слово про меня, я всё запоминал, я рад был тебе помогать, и рад был когда ты мне помогала, и ты даже этого не замечала, и скорее всего даже не знала хпхахаха, но помогала ты мне всегда))`,
+
+`И вот наступили не очень хорошие дни.. и я хотел чуть чуть помокнчить с собой, это была не шутка, просто моменты убивали и убивали, и перед всеми попытками я писал тебе, чтоб улыбнуться и поплакать, и каждый раз ты меня спасала, сама этого незная))
+Но я был рад и плакал одновременно, я же хотел, зачем я остонавливался... Сам я этого не знал, и не узнаю никогда хе..
+Но тебе спасибо огромное, еслиб не ты, я бы не ощутил всего этого))`,
+
+`И да так уж и быть я признаю о кое чем мерзком вещь пообещал что расскажу всё, когда я там ночью в комнате один... Ну ты поняла.. бывало такое что я ну слегка думаю о тебе.. ну так получается я не виноват((
+А ваще я всегда о тебе думаю по ночам, меня эти мысли, и моменты с тобой успокаивают очень сильно, и спатки сразу ложусь)
+
+Так, продолжим^^
+
+И вот после всех хороших моментов я понял, что ты не просто человек, ТЫ АНГЕЛ КОТОРЫЙ С НЕБЕС СПУСТИЛСЯ:3
+Ты всегда стала меня спасть от плохого настроения, всегда помогала и просто в фигне ты просто для меня стала лучшей из лучших ваще)`,
+
+`И вот уже наступило новое поколение
+И как же я тебя снов как и раньше умолял обнять на прощание, и уже чмокнуть)
+Ну блин этого очень сильно хотелось, это так мило ваще^^
+Я без этого жить не мог, но все таки иногда получал то что хотел)
+Хоть и не всегда..
+И также я помню каждый твой поцелуй, как ты обнимала и когда, и помню как ты держала меня за руку)
+Это блин не описать словами вообще... Даже если хотел описать, не смогу..`,
+
+`Мне правда становится комфортней и спокойней когда ты держишь меня за руку, это не то что мило, это душу согревает, и так именно с тобой..
+Правда правда, я так никому не тянулся как к тебе..
+Я помню тот день когда мы впервые взялись за руку, и как мы так ходили, ну правда это так мило^^
+Это даже лучше чем обняться, я бы хотел ещё раз так...*хыхыхыхы это намек))*
+Это было самое лучшее время, ты почти всегда с хорошим настроением, часто улыбалась^^ и всегда была счастливой, я люблю это время и ценю его, и именно из за тебя начало года стало наилучшим из всех)`,
+`Но потом уже пришли Настя, Саня, левич, чокопай, и все остальные, сначало было классно, но с тобой мне не давали побыть..
+Меня это очень бесило, и после их ухода ваще стало не до смеха, я столько времени мог бы провести с тобой, а не с ними.. все что я накапливал а это чувства и деньги, мог бы все тратить на тебя, а не на этих.. мне блин было грустно.. но все же прикольно^^
+И ещё раз тебе спасибо что когда от меня уходили, портили настроение, ты мне сразу же его поднимала) и была рядом всегда, что бы со мной не было, что бы не случалось, ты рядом, очень рядом:3`,
+
+`И вот уже время когда мы стали побольше видеться, и уже реально блин я путал мы ваще кто, пара.. или друзья, но это было крута, даже слишком, ведь вроде друзьяшкич а ведём себя как любовная парочка хехехехее^^
+И все уходят и приходят, а ты как зимой и летом одним цветом) остаёшься со мной, и я счастлива ведь если уход остальных пережить не мог, то что бы было с тобой... Я бы уже реально скинулся, я без тебя никто, абсолютно никто, и дайте мне хоть самую лучшую девушку, ты останешься на своем 1 месте у меня, будет у меня жена, ты будешь на первом месте, всегда))
+И с этого 1 места я тебя никогда не уберу, даже не захочу этого, и обижайся на меня, говори что я самый худший, бей, делай что хочешь, Но прошу тебя не уходи.. никогда, молю тебя, я сделаю все что в моих силах, но будь со мною, я ещё тебя в этой жизни удивлю много раз)
+
+Поверь^^`,
+
+`И дальше продолжим)
+Вот мы уже ваще типа крутые, обнимаемся, и у меня время такое что остатки пубертата ещё имеются, и часта кагда гуляли проскакивали такие мыслишки, что упаси господь тебя, эта ваще капес ты блин мне не поверишь какие мысли были, мне самому за себя сильно было, слава богу что уже всё, и нечего больше нету, слава богууу..
+Но крута что щас мы обнимаемся часта, даже в шкилке, жаль канешна что в щёчку перестала чмокать как раньше...
+Помню когда мы в один день и за ручку держались, и обнимались, и ещё ты меня в конце не хотела ваще отпускать домой, обнимала и обнимала))
+И в конце ещё и чмокнула, блин это было слишком мило и ахуенна^^
+Но щас жаль что многое пропало..`,
+
+`И мне грустно, честно грустно.. что появились такие как Андрей и Илья, незнаю может из за ревности или нет..
+Но они меня раздражают, тем что не ценят такую как ты, и как ты за ними бегаешь ожидая от них обнимашек, ждёшь из всегда.. и иногда мысли такие проскакивают то что, скоро я все таки буду ненужным.. часта стал грустить из за всего этого, от того что они портят тебе настроение, а ты своим плохим настроением из за них я портить и мне.. правда это очень грустно за таким наблюдать, и ревность или что это за хуйня, блин на высоте, очень странное чувство честно..
+Хотел бы я вернутся назад где этих двоих не было, где мы просто с тобой счастливые блин, без мудаков всяких..
+Правда мне прям очень очень грустно, я не могу это тебе говорить всегда ведь мне сильно, это твой выбор и я не должен вмешиваться.. часто могу про них что-то сказать плохое, хотя сам незнаю что вообще несу, мне самому стыдно за себя, за то что я творю, за то что я так липну к тебе, но блин как-то убавить или прекратить ваще не могу, это уже как долго, от которого даже если захочу, убежать не смогу, никогда..
+Хи-хи`,
+
+`А теперь ответ на 6 вопрос)
+Да я правда был влюблен в тебя, но это было в самом начале, и честно думал признаться тебе, прям реально думал, помню написал тебе "Маша.." и все тут не решил сказать.. ну наверное эта к лучшему, ведь щас мы крутые друзьяшки, а тот вопрос мог бы что-то сломать.. а я этого не хочу вообще..`,
+
+`А вообще Машулечка спасибо тебе за этот год, и надеюсь мы таких новых годов встретим ещё много много, до конца жизни, спасибо тебе за все, за то что ты была со мной)
+Ты для меня наилучший человек в жизни, самый любимый, самый лучший и самый яркий
+Я ценю всё всё в тебе, прям всё, жаль конечно что ты в себе этого не ценишь, но зато ценю я)
+Я смотрю как ты меняешься, я вижу это, а разница большая, и в внешнее и в характере) но с каждым разом ты лучше и лучше, а хотя вопрос.. куда ещё лучше то, ты и с самого начала была самой ахуенной девочкой^^
+Быть с тобой это лучшее что может быть
+Хоть и в этом тексте я многое пропустил и не рассказал, но если хочешь могу рассказать все потом)`,
+
+`Спасибо тебе ещё раз за этот год, ты в соло его вытягивала, и смогла, я буду рядом с тобой всегда, даже если ты этого не захочешь^^
+Люблю тебя солнце моё, люблю больше и сильнее всех ващеее, даже сильнее мамы:3🖤🖤
+Ты нечего мне не должная самое главное что ты рядом, мне этого хватает выше крыши, я рад этому
+Будь всегда самой лучшей и красивой
+Ещё раз, люблю тебя очень очень, ты лучшая солнышко моё)🖤🖤
+
+С наступающим тебя^^🖤`
+];
+
+let bookPageIndex = 0;
+
+function updateArrows() {
+  prevArrow.disabled = bookPageIndex <= 0;
+  nextArrow.disabled = bookPageIndex >= bookPages.length - 1;
+}
+
+function renderBookPage(animateType) {
+  bookPage.textContent = bookPages[bookPageIndex];
+  pageCounter.textContent = (bookPageIndex + 1) + " / " + bookPages.length;
+  if (animateType === 'next') {
+    bookPage.classList.remove('turn-in', 'turn-out', 'turn-in-back', 'turn-out-back');
+    void bookPage.offsetWidth;
+    bookPage.classList.add('turn-in');
+  } else if (animateType === 'prev') {
+    bookPage.classList.remove('turn-in', 'turn-out', 'turn-in-back', 'turn-out-back');
+    void bookPage.offsetWidth;
+    bookPage.classList.add('turn-in-back');
+  }
+  updateArrows();
+}
+
+nextArrow.onclick = () => {
+  if (bookPageIndex >= bookPages.length - 1) return;
+  bookPage.classList.remove('turn-in', 'turn-in-back', 'turn-out-back');
+  bookPage.classList.add('turn-out');
+  setTimeout(() => {
+    bookPageIndex++;
+    bookPage.classList.remove('turn-out');
+    renderBookPage('next');
+  }, 900);
+};
+
+prevArrow.onclick = () => {
+  if (bookPageIndex <= 0) return;
+  bookPage.classList.remove('turn-in', 'turn-in-back', 'turn-out');
+  bookPage.classList.add('turn-out-back');
+  setTimeout(() => {
+    bookPageIndex--;
+    bookPage.classList.remove('turn-out-back');
+    renderBookPage('prev');
+  }, 900);
+};
+
+btnContinue.onclick = () => {
+  screens[4].classList.remove('active');
+  bookScene.classList.add('active');
+
+  setTimeout(() => {
+    book.classList.add('open');
+  }, 3500);
+
+  setTimeout(() => {
+    flash.classList.add('show');
+  }, 4600);
+
+  setTimeout(() => {
+    bookScene.classList.remove('active');
+    bookReader.classList.add('show');
+    bookPageIndex = 0;
+    renderBookPage(false);
+  }, 6200);
+};
+</script>
+</body>
+</html>
